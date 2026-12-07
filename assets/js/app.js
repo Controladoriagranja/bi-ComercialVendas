@@ -83,7 +83,7 @@
   box.querySelectorAll('[data-sort]').forEach(b=>b.onclick=()=>{sort.desc=sort.key===b.dataset.sort?!sort.desc:true;sort.key=b.dataset.sort;renderRanking(rankingRows);});
   box.querySelectorAll('[data-code]').forEach(b=>b.onclick=()=>{if(!b.dataset.code||b.dataset.code==='null')return;toggleSelection(dimension,b.dataset.code,b.textContent);if(readFilters())load();});PcpMobileScroll.table(box);
  }
- async function load(){
+ async function load(){if(window.PortalFilterUI?.defer(()=>load(),2))return;
   if(key==='clientes')return loadClients();
   if(['metas','positivacao'].includes(key))return loadAnalysis();
   if(!charts.length||charts.some(c=>c.isDisposed()))mountReport();const id=++generation;controller?.abort();controller=new AbortController();setLoading(true);$('erro').hidden=true;status('Atualizando o relatório…');

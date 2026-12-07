@@ -34,6 +34,7 @@ window.ComercialFilters=class {
    detail.querySelector('input[type=search]').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();clearTimeout(this.timers[k]);this.search(k);}});
    detail.querySelector('[data-all]').onchange=e=>{this.explicitAll[k]=e.target.checked;this.states[k]={values:e.target.checked?[]:['__nenhum__'],excluded:[]};this.refresh(k);this.draw(k);this.scheduleApply();};
   }
+  window.PortalFilterUI?.mount(host);window.PortalFilterUI?.setApplyTask(()=>this.applyNow());
   this.form.onsubmit=e=>{e.preventDefault();if(document.activeElement?.matches('.com-picker input[type=search]'))return;if(this.read()){host.querySelectorAll('.com-picker[open]').forEach(x=>x.open=false);this.applyNow();}};
   host.querySelector('#limpar').onclick=()=>{this.periodSelection=null;for(const[k]of this.fields){this.explicitAll[k]=false;this.states[k]={values:[...(this.defaults[k]||[])],excluded:[...(this.defaultExcluded[k]||[])]};this.refresh(k);}this.form.elements.inicio.value=begin;this.form.elements.fim.value=end;this.applyNow();};
   for(const field of ['inicio','fim'])this.form.elements[field].addEventListener('change',()=>this.scheduleApply());
@@ -53,8 +54,8 @@ window.ComercialFilters=class {
   else{end.setUTCDate(end.getUTCDate()+6);this.form.elements.inicio.value=before.inicio&&before.inicio>value?before.inicio:value;const last=end.toISOString().slice(0,10);this.form.elements.fim.value=before.fim&&before.fim<last?before.fim:last;}
   this.periodSelection={key,before,applied:JSON.stringify(this.calendarState()),label:period==='mes'?this.months[Number(value.slice(5,7))-1]+'/'+value.slice(0,4):period==='dia'?value.split('-').reverse().join('/'):'Semana de '+value.split('-').reverse().join('/')};
  }
- scheduleApply(){clearTimeout(this.applyTimer);this.applyTimer=setTimeout(()=>this.applyNow(),450);}
- applyNow(){clearTimeout(this.applyTimer);if(this.read())this.onApply();}
+ scheduleApply(){if(window.PortalFilterUI?.isMobile){clearTimeout(this.applyTimer);window.PortalFilterUI.changed();window.PortalFilterUI.defer(()=>this.applyNow(),2);return;}clearTimeout(this.applyTimer);this.applyTimer=setTimeout(()=>this.applyNow(),450);}
+ applyNow(){if(window.PortalFilterUI?.defer(()=>this.applyNow(),2))return;clearTimeout(this.applyTimer);if(this.read())this.onApply();}
  esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  field(k,label){return '<div class="com-filter-field"><span id="label_'+k+'">'+label+'</span><details class="com-picker" data-filter="'+k+'"><summary aria-labelledby="label_'+k+' picked_'+k+'"><span id="picked_'+k+'">Todos</span><span aria-hidden="true">⌄</span></summary><div class="com-picker-panel"><input type="search" placeholder="Pesquisar ou digitar código/nome" aria-label="Pesquisar '+label+'" autocomplete="off"><label class="com-pick-all"><input type="checkbox" data-all> Selecionar todos</label><div class="com-options" role="group" aria-label="Opções de '+label+'"></div><small class="com-picker-status" aria-live="polite"></small></div></details></div>';}
  label(k,v){if(v==='__nenhum__')return 'Nenhum';if(k==='dia')return this.labels[k].get(v)||String(v).split('-').reverse().join('/');if(k==='mes')return this.months[Number(v)-1]||v;if(k==='unidade_cadastro')return this.unitLabel(this.options.unidades.find(x=>x.nome===v)||{nome:v});return this.labels[k].get(v)||v;}

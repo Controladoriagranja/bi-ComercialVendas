@@ -1,4 +1,29 @@
 "use strict";
+const ApiActivity = (() => {
+  let pending = 0, notice;
+  function update() {
+    if (typeof document === "undefined" || !document.body) return;
+    if (!notice) {
+      notice = document.createElement("div");
+      notice.id = "apiFilterProgress";
+      notice.className = "api-filter-progress hidden";
+      notice.setAttribute("role", "status");
+      notice.setAttribute("aria-live", "polite");
+      notice.textContent = "Aplicando filtros…";
+      document.body.appendChild(notice);
+      window.PortalFilterUI?.placeActivity(notice);
+    }
+    notice.classList.toggle("hidden", pending === 0);
+  }
+  if(typeof document!=="undefined")Promise.resolve().then(update);
+  return { begin() {
+    pending++; update();
+    let finished = false;
+    return () => { if (!finished) { finished = true; pending--; update(); } };
+  }};
+})();
+
+"use strict";
 class ComercialApiError extends Error{
  constructor(message,status=0){super(message);this.name='ComercialApiError';this.status=status;}
 }
@@ -24,3 +49,5 @@ window.ComercialApi={
   if(data?.ok!==true)throw new ComercialApiError('Resposta incompatível com o Comercial.');return data;
  }
 };
+
+(() => {const get=window.ComercialApi.get;window.ComercialApi.get=async function(...args){const finish=ApiActivity.begin();try{return await get.apply(this,args);}finally{finish();}};})();
